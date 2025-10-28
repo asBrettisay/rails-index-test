@@ -1,0 +1,99 @@
+<div class="container" style="max-width: 1200px; margin: 0 auto; padding: 20px;">
+  <h1>Business Name Search - Index Performance Testing</h1>
+  <p>Currently <%= @tin_lookups_count %> records.</p>
+
+  <div style="background: #f5f5f5; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+    <h2>Search Businesses</h2>
+    <%= form_with url: tin_lookups_path, method: :get, local: true do |f| %>
+      <div style="margin-bottom: 15px;">
+        <%= f.label :query, "Search Term:" %>
+        <%= f.text_field :query, value: @query, placeholder: "Enter business name...", style: "width: 100%; padding: 8px; font-size: 16px;" %>
+      </div>
+
+      <div style="margin-bottom: 15px;">
+        <%= f.label :index_type, "Index Type:" %>
+        <%= f.select :index_type,
+          [
+            ['GIN (Generalized Inverted Index)', 'gin'],
+            ['GiST (Generalized Search Tree)', 'gist'],
+            ['Trigram (pg_trgm)', 'trigram'],
+            ['Basic LIKE (no special index)', 'basic']
+          ],
+          { selected: @index_type },
+          { style: "width: 100%; padding: 8px; font-size: 16px;" }
+        %>
+      </div>
+
+      <%= f.submit "Search", style: "padding: 10px 20px; font-size: 16px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;" %>
+    <% end %>
+
+    <% if @execution_time %>
+      <div style="margin-top: 15px; padding: 15px; background: #d4edda; border: 1px solid #c3e6cb; border-radius: 4px;">
+        <div style="margin-bottom: 10px;">
+          <strong>Test Dataset (1.1M rows):</strong> <%= @execution_time %> ms using <%= @index_type.upcase %> index
+        </div>
+        <div style="padding-top: 10px; border-top: 1px solid #c3e6cb;">
+          <strong>Estimated Production (11M rows):</strong>
+          <span style="font-size: 18px; color: #155724;"><%= @estimated_prod_time %> ms</span>
+          <span style="font-size: 12px; color: #666; margin-left: 10px;">
+            (×<%= (@estimated_prod_time / @execution_time).round(2) %> scaling factor)
+          </span>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <% if @query.present? %>
+    <div style="margin-bottom: 20px;">
+      <h2>Search Results</h2>
+      <p>Showing <%= @tin_lookups.size %> results (max 50, paginated at 10 per page)</p>
+
+      <% if @tin_lookups.any? %>
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+          <thead>
+            <tr style="background: #007bff; color: white;">
+              <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">ID</th>
+              <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Business Name</th>
+              <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Created At</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @tin_lookups.each do |lookup| %>
+              <tr style="background: <%= cycle('#ffffff', '#f8f9fa') %>;">
+                <td style="padding: 10px; border: 1px solid #ddd;"><%= lookup.id %></td>
+                <td style="padding: 10px; border: 1px solid #ddd;"><%= lookup.business_name %></td>
+                <td style="padding: 10px; border: 1px solid #ddd;"><%= lookup.created_at.strftime("%Y-%m-%d %H:%M:%S") %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+
+        <div style="margin: 20px 0;">
+          <%== pagy_nav(@pagy) %>
+        </div>
+      <% else %>
+        <p style="padding: 20px; background: #fff3cd; border: 1px solid #ffc107; border-radius: 4px;">
+          No results found for "<%= @query %>"
+        </p>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div style="background: #f5f5f5; padding: 20px; border-radius: 8px; margin-top: 30px;">
+    <h2>Add New Business</h2>
+    <%= render 'form', tin_lookup: @tin_lookup %>
+  </div>
+
+  <div style="margin-top: 30px; padding: 20px; background: #e7f3ff; border-radius: 8px;">
+    <h3>About the Index Types</h3>
+    <ul style="line-height: 1.8;">
+      <li><strong>GIN (Generalized Inverted Index):</strong> Best for full-text search. Fast lookups, larger index size, slower updates. <em>Scales logarithmically (~1.17× for 10× data).</em></li>
+      <li><strong>GiST (Generalized Search Tree):</strong> Balanced tree structure. Good for full-text search with moderate performance. <em>Scales logarithmically (~1.17× for 10× data).</em></li>
+      <li><strong>Trigram (pg_trgm):</strong> Excellent for partial matching and fuzzy search. Great for typo tolerance. <em>Scales sub-linearly (~5× for 10× data).</em></li>
+      <li><strong>Basic LIKE:</strong> No special index. Uses standard B-tree index with pattern matching. Baseline for comparison. <em>Scales linearly (10× for 10× data).</em></li>
+    </ul>
+    <p style="margin-top: 15px; padding: 10px; background: #fff3cd; border-radius: 4px; font-size: 14px;">
+      <strong>Note:</strong> Production estimates assume similar query patterns and selectivity. Actual performance may vary based on data distribution, cache size, and server resources.
+    </p>
+  </div>
+</div>

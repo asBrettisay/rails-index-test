@@ -1,0 +1,8 @@
+<%= form_with model: tin_lookup, url: tin_lookups_path, local: true do |f| %>
+  <div style="margin-bottom: 15px;">
+    <%= f.label :business_name, "Business Name:" %>
+    <%= f.text_field :business_name, placeholder: "e.g., Acme Corp", style: "width: 100%; padding: 8px; font-size: 16px;" %>
+  </div>
+
+  <%= f.submit "Add Business", style: "padding: 10px 20px; font-size: 16px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer;" %>
+<% end %>

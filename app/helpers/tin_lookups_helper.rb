@@ -1,0 +1,2 @@
+module TinLookupsHelper
+end
